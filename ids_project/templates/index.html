@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network Intrusion Detection Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="brand-mark">N</span>
+    <h1>Network Intrusion Detection Console</h1>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ EXAMPLES + ADVANCED PANEL ============ -->
+  <section class="panel form-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Try a scenario</h2>
+        <p class="panel-subtitle">Pick a real traffic scenario below and the model will classify it.</p>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="banner banner-error">{{ error }}</div>
+    {% endif %}
+
+    <div class="example-grid">
+      {% for cls in example_classes %}
+      <form method="POST" action="/predict_example/{{ cls }}" class="example-card">
+        <div class="example-title">{{ example_meta[cls].title }}</div>
+        <p class="example-desc">{{ example_meta[cls].desc }}</p>
+        <button type="submit" class="example-btn">Check this scenario</button>
+      </form>
+      {% endfor %}
+    </div>
+
+    <details class="advanced">
+      <summary>Advanced: enter your own values</summary>
+      <p class="advanced-note">
+        This is for exploring the model further. Each item below is one of the model's most-used
+        signals, entered as a number between 0 and 1 the way the underlying dataset stores it &mdash;
+        the scenarios above are the easiest way to see a real result.
+      </p>
+      <form method="POST" action="/predict" id="predict-form">
+        <div class="field-grid">
+          {% for name in visible_features %}
+          <div class="field">
+            <label for="{{ name }}">
+              {{ feature_meta[name].label }}
+              <span class="field-short">({{ feature_meta[name].short }})</span>
+            </label>
+            <input
+              type="number" step="0.01" min="0" max="1"
+              id="{{ name }}" name="{{ name }}"
+              value="{{ submitted_values[name] if submitted_values else feature_stats[name].q50 | round(2) }}"
+              required
+            >
+            <p class="field-help">{{ feature_meta[name].help }}</p>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="hidden-note">{{ hidden_count }} other technical details are filled in automatically.</p>
+        <button type="submit" class="primary-btn">Check this traffic</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- ============ RESULT PANEL ============ -->
+  <section class="panel result-panel">
+    <div class="panel-head">
+      <h2>Result</h2>
+    </div>
+
+    {% if prediction %}
+      <div class="result result-{{ prediction | lower }}">
+        <div class="result-label">{{ prediction }}</div>
+        <div class="confidence-track">
+          <div class="confidence-fill" style="width: {{ confidence }}%;"></div>
+        </div>
+        <div class="confidence-text">{{ confidence }}% confidence</div>
+      </div>
+      <p class="result-note">
+        {% if prediction == 'normal' %}
+          This looks like ordinary, everyday traffic &mdash; nothing suspicious detected.
+        {% else %}
+          This traffic pattern matches <strong>{{ prediction }}</strong>-type behavior. Worth a closer look.
+        {% endif %}
+      </p>
+    {% else %}
+      <div class="result-placeholder">
+        Pick a scenario on the left to see the result here.
+      </div>
+    {% endif %}
+
+    <div class="legend">
+      <span class="legend-item legend-normal">Normal traffic</span>
+      <span class="legend-item legend-dos">DoS (overload attack)</span>
+      <span class="legend-item legend-probe">Probe (scanning)</span>
+      <span class="legend-item legend-r2l">R2L (remote break-in)</span>
+      <span class="legend-item legend-u2r">U2R (privilege abuse)</span>
+    </div>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
